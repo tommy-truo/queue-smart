@@ -60,7 +60,10 @@ export default function LiveBoard() {
   /** Scrolls the carousel by one column. */
   function scroll(direction: 1 | -1) {
     const column = track.current?.querySelector('.live-queue')
-    if (column) track.current?.scrollBy({ left: direction * (column.clientWidth + 12), behavior: 'smooth' })
+    if (column) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      track.current?.scrollBy({ left: direction * (column.clientWidth + 12), behavior: reduceMotion ? 'auto' : 'smooth' })
+    }
   }
 
   return (
@@ -85,7 +88,7 @@ export default function LiveBoard() {
       {queues?.length === 0 ? <p>No queues are open right now.</p> : null}
 
       {queues && queues.length > 0 ? (
-        <div className="live-board__track" ref={track}>
+        <div className="live-board__track" ref={track} tabIndex={0} role="region" aria-label="Open queue columns">
           {queues.map(queue => (
             <div key={queue.id} className="live-queue">
               <div className="live-queue__head">

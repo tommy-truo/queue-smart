@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api.ts'
 import { joinQueue, leaveQueue, useQueues } from '../../queues.ts'
-import type { Service } from '../../types.ts'
 import ConfirmModal from '../../components/ConfirmModal.tsx'
 import LiveWait from '../../components/LiveWait.tsx'
 
@@ -40,7 +39,7 @@ export default function JoinQueue() {
   const [reminderMinutes, setReminderMinutes] = useState(10)
   const [by, setBy] = useState('')
   const [showTimes, setShowTimes] = useState(false)
-  const [leaving, setLeaving] = useState<Service | null>(null)
+  const [leaving, setLeaving] = useState<{ serviceId: string; serviceName: string; entryId: string } | null>(null)
   const [suggestionResult, setSuggestionResult] = useState<{ data: Suggestion } | { error: string } | null>(null)
   const { services, entries, loading, error, busy, message, actionError, refresh, runAction } = useQueues()
   const selected = services.find(service => service.id === serviceId)
@@ -68,11 +67,11 @@ export default function JoinQueue() {
 
   function confirmLeave() {
     if (!leaving) return
-    const service = leaving
+    const visit = leaving
     setLeaving(null)
     void runAction(async () => {
-      await leaveQueue(service.id)
-      return `You left ${service.name}.`
+      await leaveQueue(visit.serviceId, visit.entryId)
+      return `You left ${visit.serviceName}.`
     })
   }
 
@@ -81,12 +80,14 @@ export default function JoinQueue() {
 
   return (
     <div className="page">
-      <h1>Join queue</h1>
-      <button type="button" disabled={busy} onClick={refresh}>Refresh</button>
+      <div className="queue-page-heading">
+        <h1>Join queue</h1>
+        <button type="button" disabled={busy} onClick={refresh}>Refresh</button>
+      </div>
       {message ? <p role="status">{message}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
       {services.length === 0 ? <p>No services available.</p> : <p>Choose a service to see its current wait and join the line.</p>}
-      <label className="field">
+      <label className="field queue-field">
         Service
         <select value={serviceId} disabled={busy} onChange={event => chooseService(event.target.value)}>
           <option value="">Select a service</option>
@@ -97,27 +98,29 @@ export default function JoinQueue() {
         <div className="card">
           <h2>{selected.name}</h2>
           <p>{selected.description}</p>
-          <p>Expected duration: {selected.expectedDuration} min</p>
+          <dl className="queue-metrics">
+            <div><dt>Typical service duration</dt><dd>{selected.expectedDuration} min</dd></div>
+            {entry?.status === 'serving' ? <div><dt>Status</dt><dd>Being served</dd></div>
+              : entry || selected.open ? <div><dt>Estimated wait</dt><dd>{entry ? <LiveWait entry={entry} /> : `${selected.estimatedWait} min`}</dd></div>
+              : <div><dt>Queue status</dt><dd>Closed</dd></div>}
+            {entry && entry.status !== 'serving' ? <div><dt>Position in line</dt><dd>{entry.position}</dd></div> : null}
+          </dl>
           {entry ? (
             <>
-              <p>Position: {entry.position === 0 ? 'Being served' : entry.position}. Estimated wait: <LiveWait entry={entry} /></p>
-              <button type="button" disabled={busy} onClick={() => setLeaving(selected)}>Leave</button>
-              <span className="note">You are already in this queue.</span>
+              <button type="button" disabled={busy} onClick={() => setLeaving({ serviceId, serviceName: selected.name, entryId: entry.id })}>Leave queue</button>
             </>
           ) : (
             <>
-              <p>Estimated wait: {selected.open ? `${selected.estimatedWait} min` : 'Closed'}</p>
-              <label className="field">Remind me before service
-                <select value={reminderMinutes} disabled={busy} onChange={event => setReminderMinutes(Number(event.target.value))}>
+              {selected.open ? <label className="field queue-field">Remind me before service
+                <select aria-describedby="join-reminder-note" value={reminderMinutes} disabled={busy} onChange={event => setReminderMinutes(Number(event.target.value))}>
                   <option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option>
                 </select>
-              </label>
-              <p className="note">One in-app reminder when your estimated wait reaches this time. Estimates may change.</p>
-              <button type="button" className="primary" disabled={busy || !selected.open} onClick={() => void runAction(async () => {
+              </label> : null}
+              {selected.open ? <p className="queue-help" id="join-reminder-note">We’ll send one in-app alert when your estimated wait reaches this time.</p> : null}
+              {selected.open ? <button type="button" className="primary" disabled={busy} onClick={() => void runAction(async () => {
                 await joinQueue(selected.id, reminderMinutes)
                 return `You joined ${selected.name}.`
-              })}>Join</button>
-              {!selected.open ? <span className="note">This queue is closed right now.</span> : null}
+              })}>Join</button> : null}
             </>
           )}
           <p>
@@ -143,7 +146,7 @@ export default function JoinQueue() {
           ) : null}
         </div>
       ) : null}
-      <ConfirmModal open={leaving !== null} title="Leave queue?" message={`Leave the queue for ${leaving?.name}?`}
+      <ConfirmModal open={leaving !== null} title="Leave queue?" message={`Leave the queue for ${leaving?.serviceName}?`}
         confirmLabel="Leave" onConfirm={confirmLeave} onCancel={() => setLeaving(null)} />
     </div>
   )

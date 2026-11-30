@@ -98,6 +98,7 @@ The browser sends the session cookie automatically. API clients must retain the 
 | Action | JSON body | Behavior |
 | --- | --- | --- |
 | Join a queue | `{"reminderMinutes":10}` | Choose 5, 10, or 15 minutes; omitted preference defaults to 10. Creates a medium-priority entry. |
+| Leave a queue | `{"entryId":"q2"}` | The browser sends the confirmed visit ID. A replaced visit returns 409 and stays in line. |
 | Change a reminder | `{"entryId":"q2","reminderMinutes":5}` | Change the current visit's preference; stale visits return 409. A sent reminder is not sent again. |
 | Dismiss a reminder | `{"notificationId":"n12"}` | Hides that banner and marks its saved notification viewed. A stale reminder returns 409. |
 | Assign priority | `{"priority":"high"}` | Administrators and employees may choose `low`, `medium`, or `high`. |

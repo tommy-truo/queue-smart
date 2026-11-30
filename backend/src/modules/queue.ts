@@ -225,11 +225,18 @@ export function joinQueue(user: User, serviceId: string, body: unknown): QueueVi
   })
 }
 
-export function leaveQueue(user: User, serviceId: string): QueueEntry {
+export function leaveQueue(user: User, serviceId: string, body?: unknown): QueueEntry {
   return transaction(() => {
     const service = getService(serviceId)
     const entry = findActiveEntry(user.id, serviceId)
     if (!entry) throw new HttpError(404, `You are not in line for ${service.name}.`)
+    if (body !== undefined) {
+      assertValid(body, { entryId: { type: 'string', min: 1 } })
+      const { entryId } = body as { entryId?: string }
+      if (entryId !== undefined && entryId !== entry.id) {
+        throw new HttpError(409, 'Your queue visit changed. Review the current visit before leaving.')
+      }
+    }
 
     finish(entry.id, 'canceled')
     recordHistory(user.id, service.name, 'left', service.id)

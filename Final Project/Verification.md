@@ -2,18 +2,18 @@
 
 Repository: https://github.com/tommy-truo/queue-smart
 
-Checked November 20, 2026, on `pete-branch`, using Node.js 22.23.2. These results include Smart Queue Reminders on `pete-branch`. The contribution record links the QA fixes and reminder implementation to their commits.
+Automated checks ran November 30, 2026, on `pete-main` with the QA improvements applied to `dd805b8`, using Node.js 24.20.0. The Chrome and Playwright WebKit walkthroughs used a disposable SQLite database. The dependency audits, proxy checks, and development database migration below are from the November 20 verification on `pete-branch`.
 
 ## 1. Code Coverage Report
 
-All 234 backend tests in 14 files pass. Output of `npm run coverage` (Vitest with v8):
+All 245 backend tests in 15 files pass. Output of `npm run coverage` (Vitest with v8):
 
 | Metric | Covered | Percent |
 | --- | --- | --- |
-| Statements | 778 / 782 | 99.48% |
-| Branches | 409 / 415 | 98.55% |
-| Functions | 180 / 180 | 100% |
-| Lines | 677 / 681 | 99.41% |
+| Statements | 822 / 826 | 99.51% |
+| Branches | 439 / 445 | 98.65% |
+| Functions | 190 / 190 | 100% |
+| Lines | 717 / 721 | 99.44% |
 
 The backend enforces an 80% minimum for all four metrics. The HTML coverage report is generated at `backend/coverage/index.html`.
 
@@ -21,10 +21,11 @@ The backend enforces an 80% minimum for all four metrics. The HTML coverage repo
 
 | Check | Result |
 | --- | --- |
-| Backend tests and coverage | 234 tests pass |
-| Frontend regression tests | 29 tests in 4 files pass |
+| Backend tests and coverage | 245 tests pass, including stale leave confirmation, suggestion ranking, deadline filtering, and customer-only access |
+| Frontend regression tests | 30 tests in 4 files pass, including slow queue refresh and joining with a selected reminder after viewing suggestions |
 | API smoke crawl | 224 HTTP checks pass |
-| Chrome reminder walkthrough | Joined with a five-minute reminder, changed it to 15 minutes, dismissed the banner, reloaded, and confirmed the saved notification remains on the dashboard |
+| Chrome and WebKit walkthrough | Verified customer join, live countdown, preference editing, dismissal persistence, requeue, priority editing, keyboard confirmation and history sorting, stale leave protection, filtered admin CSV, and cross-tab logout at desktop and phone widths |
+| Accessibility audit | axe reported no violations from the selected WCAG A and AA rules across 11 routes in Chrome and WebKit, including a separate customer state with two active reminders. Browser keyboard tests checked the skip link, field error associations, and focus after dismissing each reminder. The live region changed once per new reminder during polling. |
 | Backend TypeScript check | Pass, including the smoke script |
 | Frontend production build | Pass |
 | Frontend lint | Pass |
@@ -47,14 +48,16 @@ The database backup is stored locally at `backend/backups/pre-qa-fixes-2026-11-1
 | Validation | Nulls and invalid body shapes are rejected. Reordering requires a direction. Report dates must be real, ordered calendar dates, with a single service filter. |
 | Priority and queue actions | Customers cannot give themselves higher priority. Staff can assign priority. Stale serve/requeue requests return 409 without changing the wrong customer's state. |
 | Reporting | Formula-leading CSV text is neutralized and carriage returns are quoted. The hourly metric says “Visits called.” All-zero chart data renders without a crash. |
-| Queue updates | Polling, focus refresh, and manual refresh retain loaded content and discard superseded responses. Staff screens work without a hardcoded seed service ID. |
-| UI and accessibility | Queue links preserve service selection. Notification text resets. Sorting works with the keyboard. Confirmation dialogs have accessible names. Unknown routes and rendering failures provide recovery. |
+| Queue updates | Polling lets an in-flight request finish. Manual refresh can replace it. Stale leave confirmations preserve the replacement visit. Staff screens work without a hardcoded seed service ID. |
+| UI and accessibility | Customer and administrator queue rows stack on phones. Reminder, leave, and staff priority controls remain in view. The persistent reminder announcement excludes countdown updates. Keyboard dismissal moves focus to the next reminder or main content. History sorting, confirmation dialogs, the live board, and wide report tables support keyboard interaction. |
 
-## 4. Smart Feature for the Demo
+## 4. Smart Features for the Demo
 
 Smart Queue Reminders use each customer's selected lead time and the current service's elapsed time to send an advance notice when the estimated wait reaches their threshold. The demo uses a six-minute service and a five-minute reminder to show an alert triggering with no staff action after the customer joins. The walkthrough also covers changing the preference, dismissing the banner, and requeueing. See [Smart Queue Reminders](Smart_Reminders.md).
 
 Staff-controlled priority remains available and feeds the live order used by the estimate.
+
+On Join Queue, select a service with past visits and open **Find best time to join**. Show the suggested hours and their typical waits, then enter a **Called by** time to narrow the results. Show that the customer can still choose a reminder and join from the same page.
 
 ## 5. Reproduce the Checks
 
@@ -77,9 +80,9 @@ Start the application with `npm run dev`; the frontend runs at http://localhost:
 
 ## 6. Remaining Demo and Submission Checks
 
-- Run the complete team demo walkthrough. The November 20 Chrome retest covered the new customer reminder flow. The API crawl covers timer delivery, staff operations, reports, and restart persistence.
-- Check narrow-screen layouts and the final visual appearance of staff priority controls and dialogs.
+- Rehearse the complete team demo on `pete-main`, including the suggested join times and reminder flow. The browser walkthrough covered reminders and the smoke test covered background delivery and restart persistence.
+- Confirm spoken announcements with VoiceOver in Safari on the target device. The native session was unavailable during this audit. The Chrome and WebKit checks observed the live region and keyboard focus.
 - Download an example CSV from administrator Reports and include it with an explanation of its contents, filters, and administrator-only access in the final submission.
-- Capture the current coverage summary for the submission.
+- Include the coverage summary above in the submission.
 - Rehearse login, queue interaction, administrator service/queue management, persistence, reporting, and smart reminders with every group member participating.
-- Review the changes on `pete-branch` before merging. The [contribution record](Contribution_Record.md) links the implementation commits.
+- Coordinate the final merge into `main`. PRs #20 and #21 track the QA and reminder work that is already included in `pete-main`. The [contribution record](Contribution_Record.md) links the implementation commits.

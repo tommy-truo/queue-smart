@@ -64,7 +64,7 @@ function HistoryList() {
   return (
     <div className="page">
       <h1>History</h1>
-      <table>
+      <table className="queue-history">
         <thead>
           <tr>
           <th className="sortable" aria-sort={sortConfig.key === 'serviceName' ? sortConfig.direction : 'none'}>

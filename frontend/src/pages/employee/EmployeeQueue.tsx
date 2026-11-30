@@ -39,7 +39,7 @@ export default function EmployeeQueue() {
     const entry = removing
     setRemoving(null)
     void runAction(async () => {
-      await removeFromQueue(serviceId, entry.id)
+      await removeFromQueue(entry.serviceId, entry.id)
       return `Removed ${entry.userName}.`
     })
   }
@@ -50,12 +50,14 @@ export default function EmployeeQueue() {
   return (
     <section className="employee-queue">
       <h1>Queue</h1>
-      <label>Service{' '}
-        <select value={serviceId} disabled={busy} onChange={event => setParams({ serviceId: event.target.value })}>
-          {services.map(service => <option key={service.id} value={service.id}>{service.name}{service.open ? '' : ' (closed)'}</option>)}
-        </select>
-      </label>
-      <button type="button" disabled={busy} onClick={refresh}>Refresh</button>
+      <div className="employee-queue__toolbar">
+        <label>Service
+          <select value={serviceId} disabled={busy} onChange={event => setParams({ serviceId: event.target.value })}>
+            {services.map(service => <option key={service.id} value={service.id}>{service.name}{service.open ? '' : ' (closed)'}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={busy} onClick={refresh}>Refresh</button>
+      </div>
       {services.length === 0 ? <p>No services available. Create a service first.</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
@@ -84,18 +86,20 @@ export default function EmployeeQueue() {
             <span className="employee-queue__position">{index + 1}.</span>
             <span className="employee-queue__serving-name">{entry.userName}</span>
             <span className="employee-queue__wait">{waitSince(entry.joinedAt, nowMs)}</span>
-            {entry.status !== 'serving' ? <label>Priority for {entry.userName}{' '}
-                    <select aria-label={`Priority for ${entry.userName}`} value={entry.priority} disabled={busy} onChange={event => {
-                      const priority = event.target.value as Priority
-                      void runAction(async () => {
-                        await setQueuePriority(entry.serviceId, entry.id, priority)
-                        return `Updated ${entry.userName}'s priority to ${priority}.`
-                      })
-                    }}>
-                      <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-                    </select>
-                  </label> : null}{' '}
-                  <button type="button" className="employee-queue__remove-btn" disabled={busy} onClick={() => setRemoving(entry)}>Remove</button>
+            <label className="employee-queue__priority">Priority
+              <select aria-label={`Priority for ${entry.userName}`} value={entry.priority} disabled={busy} onChange={event => {
+                const priority = event.target.value as Priority
+                void runAction(async () => {
+                  await setQueuePriority(entry.serviceId, entry.id, priority)
+                  return `Updated ${entry.userName}'s priority to ${priority}.`
+                })
+              }}>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <button type="button" className="employee-queue__remove-btn" aria-label={`Remove ${entry.userName}`} disabled={busy} onClick={() => setRemoving(entry)}>Remove</button>
           </li>
         ))}</ul>
       )}

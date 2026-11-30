@@ -43,9 +43,10 @@ export default function Layout() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="app-header">
         <strong>QueueSmart</strong>
-        <nav>
+        <nav aria-label="Primary">
           {(role ? navByRole[role] : guestNav).map((item) => (
             <NavLink key={item.to} to={item.to} end>
               {item.label}
@@ -58,7 +59,7 @@ export default function Layout() {
           </button>
         ) : null}
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {logoutError && <p role="alert">{logoutError}</p>}
         {role === 'user' ? <QueueReminders /> : null}
         <Outlet />

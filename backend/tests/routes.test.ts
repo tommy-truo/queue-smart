@@ -95,6 +95,21 @@ describe('queue routes', () => {
     expect(res.status).toBe(409)
   })
 
+  it('keeps a replacement visit active when an older leave confirmation arrives', async () => {
+    const client = request(app)
+    const cookie = await cookieFor(app, 'u1')
+    const first = await client.post('/api/queues/s3/join').set('Cookie', cookie).send({})
+    expect(first.status).toBe(201)
+    await client.post('/api/queues/s3/leave').set('Cookie', cookie).send({ entryId: first.body.id }).expect(200)
+    const replacement = await client.post('/api/queues/s3/join').set('Cookie', cookie).send({})
+    expect(replacement.status).toBe(201)
+    expect(replacement.body.id).not.toBe(first.body.id)
+
+    await client.post('/api/queues/s3/leave').set('Cookie', cookie).send({ entryId: first.body.id }).expect(409)
+    const mine = await client.get('/api/queues/mine').set('Cookie', cookie).expect(200)
+    expect(mine.body.find((entry: { serviceId: string }) => entry.serviceId === 's3')?.id).toBe(replacement.body.id)
+  })
+
   it('lets admins see every open queue with the people in it', async () => {
     const res = await request(app).get('/api/queues').set('Cookie', await cookieFor(app, 'a1'))
     expect(res.status).toBe(200)

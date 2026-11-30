@@ -182,7 +182,7 @@ describe('requeue', () => {
     const messages = listNotifications('u4').map((note) => note.message)
     expect(messages).toEqual(expect.arrayContaining([
       'You were placed back in line for Financial Aid Help Desk. Please bring your student ID.',
-      'Get ready for Financial Aid Help Desk. You are near the front. Waiting for staff to call the next customer. Please bring your student ID.',
+      'Get ready for Financial Aid Help Desk. You are next. Waiting for staff to call you. Please bring your student ID.',
     ]))
     expect(listHistory('u4')).toEqual([])
 

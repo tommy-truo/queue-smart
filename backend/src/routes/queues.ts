@@ -22,7 +22,7 @@ queuesRouter.post('/:serviceId/join', requireRole('user'), (req, res) => {
 })
 
 queuesRouter.post('/:serviceId/leave', requireRole('user'), (req, res) => {
-  res.json(leaveQueue(currentUser(res), String(req.params.serviceId)))
+  res.json(leaveQueue(currentUser(res), String(req.params.serviceId), req.body))
 })
 
 queuesRouter.post('/:serviceId/serve-next', requireRole('admin', 'employee'), (req, res) => {

@@ -42,16 +42,16 @@ describe('reminder preferences', () => {
   it('saves changes for the current visit and reports that a sent reminder will not repeat', async () => {
     mockApi.mockImplementation(async path => path === '/services' ? [service] : path?.endsWith('/reminder') ? baseEntry : [{ ...baseEntry, reminderSentAt: '2026-11-19T10:00:00' }])
     render(<MemoryRouter><QueueStatus /></MemoryRouter>)
-    await userEvent.selectOptions(await screen.findByLabelText('Reminder for IT Support'), '5')
+    await userEvent.selectOptions(await screen.findByLabelText('Remind me before service for IT Support'), '5')
     await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/queues/s/reminder', { method: 'PUT', body: { entryId: 'q', reminderMinutes: 5 } }))
-    expect(screen.getByText(/Changing the setting will not send another/)).toBeTruthy()
-    expect(screen.getAllByRole('cell')[3].textContent).toBe('2')
+    expect(screen.getByText(/A new setting applies if staff put you back in line/)).toBeTruthy()
+    expect(screen.getByText('People ahead').nextElementSibling?.textContent).toBe('2')
   })
 
   it('disables preference edits while the customer is being served', async () => {
     mockApi.mockImplementation(async path => path === '/services' ? [service] : [{ ...baseEntry, status: 'serving' }])
     render(<MemoryRouter><QueueStatus /></MemoryRouter>)
-    expect((await screen.findByLabelText('Reminder for IT Support') as HTMLSelectElement).disabled).toBe(true)
+    expect((await screen.findByLabelText('Remind me before service for IT Support') as HTMLSelectElement).disabled).toBe(true)
   })
 })
 
@@ -63,25 +63,39 @@ describe('visible reminder banner', () => {
       if (path?.endsWith('/dismiss')) { entry = { ...entry, reminderDismissed: true }; return entry }
       return [entry]
     })
-    render(<QueueReminders />)
+    render(<main id="main-content" tabIndex={-1}><QueueReminders /></main>)
     expect(await screen.findByText('Get ready for IT Support')).toBeTruthy()
     expect(screen.getByText(/requested a 10-minute reminder/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss reminder for IT Support' }))
     await waitFor(() => expect(screen.queryByText('Get ready for IT Support')).toBeNull())
+    expect(document.activeElement).toBe(screen.getByRole('main'))
+    expect(screen.getByRole('status').textContent).toBe('Reminder for IT Support dismissed.')
     expect(mockApi).toHaveBeenCalledWith('/queues/s/reminder/dismiss', { method: 'POST', body: { notificationId: 'n1' } })
   })
 
   it('hides a reminder when called and allows the requeued waiting period to display a new one', async () => {
-    let entry: Record<string, unknown> = { ...baseEntry, reminderNotificationId: 'n1', reminderDismissed: false }
+    let entry: Record<string, unknown> = { ...baseEntry }
     mockApi.mockImplementation(async path => path === '/services' ? [service] : [entry])
     render(<QueueReminders />)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('')
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/queues/mine', expect.anything()))
+    await act(async () => {})
+    entry = { ...entry, reminderNotificationId: 'n1', reminderDismissed: false }
+    fireEvent.focus(window)
     await screen.findByText('Get ready for IT Support')
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status.textContent).toBe('Get ready for IT Support.')
+    const firstAnnouncement = status.firstChild
+    await act(async () => { fireEvent.focus(window) })
+    expect(status.firstChild).toBe(firstAnnouncement)
     entry = { ...entry, status: 'serving' }
     fireEvent.focus(window)
     await waitFor(() => expect(screen.queryByText('Get ready for IT Support')).toBeNull())
     entry = { ...entry, status: 'waiting', reminderNotificationId: 'n2' }
     fireEvent.focus(window)
     await screen.findByText('Get ready for IT Support')
+    expect(status.firstChild).not.toBe(firstAnnouncement)
   })
 })
 

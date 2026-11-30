@@ -44,6 +44,17 @@ describe('queue refresh and selection', () => {
     expect(result.current.actionError).toBe('Offline')
   })
 
+  it('lets a slow response finish across poll ticks', async () => {
+    vi.useFakeTimers()
+    let finish!: (value: unknown) => void
+    mockApi.mockImplementation(path => path === '/services' ? Promise.resolve([service]) : new Promise(resolve => { finish = resolve }))
+    const { result } = renderHook(() => useQueues(''))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+    expect(mockApi).toHaveBeenCalledTimes(2)
+    await act(async () => { finish([entry]) })
+    expect(result.current.entries[0]?.id).toBe(entry.id)
+  })
+
   it('discards late data for a previously selected service', async () => {
     let complete!: (value: unknown) => void
     mockApi.mockImplementation(path => path === '/services' ? Promise.resolve([service, { ...service, id: 'other' }]) : path.endsWith('/custom-service') ? new Promise(resolve => { complete = resolve }) : Promise.resolve([{ ...entry, id: 'other-entry' }]))

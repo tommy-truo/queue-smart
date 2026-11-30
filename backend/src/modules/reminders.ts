@@ -46,7 +46,9 @@ export function sendDueReminders(service: Service, entries: Candidate[], now = D
         .run(at, entry.estimatedWait, entry.id)
       if (!claim.changes) continue
       const detail = entry.awaitingStaff
-        ? 'You are near the front. Waiting for staff to call the next customer.'
+        ? entry.estimatedWait === 0
+          ? 'You are next. Waiting for staff to call you.'
+          : `Your estimated wait is about ${entry.estimatedWait} minutes once staff resume calling customers.`
         : entry.serviceDelayed
           ? delayMessage(entry.estimatedWait)
           : `Your estimated wait is about ${entry.estimatedWait} minutes.`

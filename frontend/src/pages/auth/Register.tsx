@@ -70,6 +70,8 @@ export default function Register() {
           </label>
           <input
             id="register-full-name"
+            aria-invalid={Boolean(fieldErrors.fullName)}
+            aria-describedby={fieldErrors.fullName ? 'register-full-name-error' : undefined}
             name="fullName"
             type="text"
             autoComplete="name"
@@ -78,7 +80,7 @@ export default function Register() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
-          {fieldErrors.fullName ? <div role="alert">{fieldErrors.fullName}</div> : null}
+          {fieldErrors.fullName ? <div id="register-full-name-error" role="alert">{fieldErrors.fullName}</div> : null}
         </div>
         <div className="auth-field">
           <label htmlFor="register-email">
@@ -89,6 +91,8 @@ export default function Register() {
           </label>
           <input
             id="register-email"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
             name="email"
             type="email"
             autoComplete="email"
@@ -97,7 +101,7 @@ export default function Register() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          {fieldErrors.email ? <div role="alert">{fieldErrors.email}</div> : null}
+          {fieldErrors.email ? <div id="register-email-error" role="alert">{fieldErrors.email}</div> : null}
         </div>
         <div className="auth-field">
           <label htmlFor="register-password">
@@ -108,6 +112,8 @@ export default function Register() {
           </label>
           <input
             id="register-password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
             name="password"
             type="password"
             autoComplete="new-password"
@@ -116,7 +122,7 @@ export default function Register() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {fieldErrors.password ? <div role="alert">{fieldErrors.password}</div> : null}
+          {fieldErrors.password ? <div id="register-password-error" role="alert">{fieldErrors.password}</div> : null}
         </div>
         <div className="auth-field">
           <label htmlFor="register-confirm-password">
@@ -127,6 +133,8 @@ export default function Register() {
           </label>
           <input
             id="register-confirm-password"
+            aria-invalid={Boolean(fieldErrors.confirmPassword)}
+            aria-describedby={fieldErrors.confirmPassword ? 'register-confirm-password-error' : undefined}
             name="confirmPassword"
             type="password"
             autoComplete="new-password"
@@ -136,7 +144,7 @@ export default function Register() {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
           {fieldErrors.confirmPassword ? (
-            <div role="alert">{fieldErrors.confirmPassword}</div>
+            <div id="register-confirm-password-error" role="alert">{fieldErrors.confirmPassword}</div>
           ) : null}
         </div>
         <div className="auth-field">
@@ -145,6 +153,8 @@ export default function Register() {
           </label>
           <input
             id="register-phone"
+            aria-invalid={Boolean(fieldErrors.phone)}
+            aria-describedby={fieldErrors.phone ? 'register-phone-error' : undefined}
             name="phone"
             type="tel"
             autoComplete="tel-national"
@@ -152,7 +162,7 @@ export default function Register() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          {fieldErrors.phone ? (<div role="alert">{fieldErrors.phone}</div>) : null}
+          {fieldErrors.phone ? (<div id="register-phone-error" role="alert">{fieldErrors.phone}</div>) : null}
         </div>
         {formError ? <div role="alert">{formError}</div> : null}
         <button type="submit" disabled={submitting}>

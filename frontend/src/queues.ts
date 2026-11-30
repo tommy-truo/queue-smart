@@ -32,11 +32,8 @@ export function useQueues(serviceId?: string) {
 
   useEffect(() => {
     let active = true
-    let sequence = 0
     async function load() {
-      if (pending.current) return
-      const number = ++sequence
-      request.current?.abort()
+      if (pending.current || request.current) return
       const controller = new AbortController()
       request.current = controller
       try {
@@ -46,14 +43,16 @@ export function useQueues(serviceId?: string) {
           serviceId === undefined ? '/queues/mine' : `/queues/${encodeURIComponent(selected)}`,
           { signal: controller.signal },
         )
-        if (active && number === sequence && !controller.signal.aborted) {
+        if (active && !controller.signal.aborted) {
           setData({ key, services, entries, serviceId: selected })
           setFailure({ key, message: '' })
         }
       } catch (error) {
-        if (active && number === sequence && !controller.signal.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
+        if (active && !controller.signal.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
           setFailure({ key, message: error instanceof Error ? error.message : 'Could not load queues.' })
         }
+      } finally {
+        if (request.current === controller) request.current = null
       }
     }
     void load()
@@ -63,6 +62,7 @@ export function useQueues(serviceId?: string) {
     return () => {
       active = false
       request.current?.abort()
+      request.current = null
       window.clearInterval(timer)
       window.removeEventListener('focus', onFocus)
     }
@@ -95,6 +95,7 @@ export function useQueues(serviceId?: string) {
     services: current?.services ?? [], entries: current?.entries ?? [], selectedServiceId: current?.serviceId ?? '',
     loading: current === null && !loadError, error: current === null ? loadError : '',
     busy, message: feedback.key === key ? feedback.message : '',
+    mutationError: feedback.key === key ? feedback.error : '',
     actionError: (feedback.key === key ? feedback.error : '') || loadError, refresh, runAction,
   }
 }
@@ -103,8 +104,8 @@ export function joinQueue(id: string, reminderMinutes = 10) {
   return api<QueueView>(`/queues/${encodeURIComponent(id)}/join`, { method: 'POST', body: { reminderMinutes } })
 }
 
-export function leaveQueue(id: string) {
-  return api<QueueEntry>(`/queues/${encodeURIComponent(id)}/leave`, { method: 'POST' })
+export function leaveQueue(id: string, entryId: string) {
+  return api<QueueEntry>(`/queues/${encodeURIComponent(id)}/leave`, { method: 'POST', body: { entryId } })
 }
 
 export function serveNext(id: string, expectedEntryId: string, expectedStatus: QueueEntry['status']) {

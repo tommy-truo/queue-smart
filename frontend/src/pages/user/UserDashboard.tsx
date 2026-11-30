@@ -31,7 +31,7 @@ function Dashboard({ fullName }: { fullName?: string }) {
     let active = true
     let request: AbortController | undefined
     async function load() {
-      request?.abort()
+      if (request) return
       const controller = new AbortController()
       request = controller
       try {
@@ -48,6 +48,7 @@ function Dashboard({ fullName }: { fullName?: string }) {
       } catch (error) {
         if (active && !controller.signal.aborted) setError(error instanceof Error ? error.message : 'Could not load your dashboard.')
       } finally {
+        request = undefined
         if (active && !controller.signal.aborted) setLoading(false)
       }
     }
@@ -70,11 +71,11 @@ function Dashboard({ fullName }: { fullName?: string }) {
 
   return (
     <div className="page">
-      <h1>Welcome{fullName ? `, ${fullName}` : ''}</h1>
-      {error ? <p role="alert">{error}</p> : null}
-      <p>
+      <div className="queue-page-heading">
+        <h1>Welcome{fullName ? `, ${fullName}` : ''}</h1>
         <button type="button" onClick={refresh}>Refresh</button>
-      </p>
+      </div>
+      {error ? <p role="alert">{error}</p> : null}
 
       <section className="card">
         <h2>{entries.length > 1 ? 'Current queues' : 'Current queue'}</h2>
@@ -83,11 +84,18 @@ function Dashboard({ fullName }: { fullName?: string }) {
           // The API estimate includes the serving chair, unlike its position number.
           const peopleAhead = entry.peopleAhead ?? (service ? Math.max(0, Math.round(entry.estimatedWait / service.expectedDuration)) : 0)
           return (
-            <p key={entry.id}>
-              {service?.name ?? 'Service'}: <StatusBadge status={entry.status} />.{' '}
-              {entry.status !== 'serving' ? <>Position <strong>#{entry.position}</strong>, with {peopleAhead} {peopleAhead === 1 ? 'person' : 'people'} ahead of you. </> : null}
-              Estimated wait: <LiveWait entry={entry} /> <Link to="/status">View status</Link>
-            </p>
+            <div className="dashboard-queue" key={entry.id}>
+              <div className="queue-visit__header">
+                <h3>{service?.name ?? 'Service'}</h3>
+                <StatusBadge status={entry.status} />
+              </div>
+              {entry.status !== 'serving' ? <dl className="queue-metrics">
+                <div><dt>Estimated wait</dt><dd><LiveWait entry={entry} /></dd></div>
+                <div><dt>Position in line</dt><dd>{entry.position}</dd></div>
+                <div><dt>People ahead</dt><dd>{peopleAhead}</dd></div>
+              </dl> : null}
+              <Link to="/status">View queue status</Link>
+            </div>
           )
         }) : (
           <p>
@@ -102,8 +110,7 @@ function Dashboard({ fullName }: { fullName?: string }) {
         <ul>
           {openServices.map((s) => (
             <li key={s.id}>
-              {s.name}: {s.queueLength} in line,
-              ~{s.expectedDuration} min each
+              {s.name}: {s.queueLength} in line, about {s.expectedDuration} min per visit
             </li>
           ))}
         </ul>
