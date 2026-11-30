@@ -17,13 +17,24 @@ beforeEach(() => mockApi.mockReset())
 afterEach(() => vi.useRealTimers())
 
 describe('reminder preferences', () => {
-  it('defaults to ten minutes and sends the chosen preference on join', async () => {
-    mockApi.mockImplementation(async path => path === '/services' ? [service] : path?.endsWith('/join') ? baseEntry : [])
+  it('shows suggested join times and sends the chosen reminder preference on join', async () => {
+    mockApi.mockImplementation(async path => {
+      if (path === '/services') return [service]
+      if (path === '/suggestions?serviceId=s') {
+        return {
+          serviceId: 's', serviceName: 'IT Support', open: true, deadline: null,
+          hours: [{ hour: 9, averageWait: 5, visits: 2, calledBy: '09:05' }],
+        }
+      }
+      return path?.endsWith('/join') ? baseEntry : []
+    })
     render(<JoinQueue />)
     await userEvent.selectOptions(await screen.findByLabelText('Service'), 's')
     const choice = screen.getByLabelText('Remind me before service') as HTMLSelectElement
     expect(choice.value).toBe('10')
     await userEvent.selectOptions(choice, '15')
+    await userEvent.click(screen.getByRole('button', { name: 'Find best time to join' }))
+    expect(await screen.findByText(/9:00 AM: 5 min typical wait/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Join' }))
     await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/queues/s/join', { method: 'POST', body: { reminderMinutes: 15 } }))
   })
