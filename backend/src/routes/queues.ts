@@ -17,7 +17,7 @@ queuesRouter.get('/:serviceId', requireRole('admin', 'employee'), (req, res) => 
 })
 
 queuesRouter.post('/:serviceId/join', requireRole('user'), (req, res) => {
-  res.status(201).json(joinQueue(currentUser(res), String(req.params.serviceId), req.body))
+  res.status(201).json(joinQueue(currentUser(res), String(req.params.serviceId)))
 })
 
 queuesRouter.post('/:serviceId/leave', requireRole('user'), (req, res) => {

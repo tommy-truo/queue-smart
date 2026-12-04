@@ -5,7 +5,7 @@ import type { Priority, QueueEntry, Service, User } from '../types.ts'
 import { assertValid } from '../validation.ts'
 import { recordHistory } from './history.ts'
 import { notify } from './notifications.ts'
-import { getService, listServices, PRIORITIES } from './services.ts'
+import { getService, listServices } from './services.ts'
 import { estimateWait } from './waitTime.ts'
 
 /** People at or above this position (1 = next up) are marked almost ready. */
@@ -146,13 +146,24 @@ function viewOf(entryId: string, serviceId: string): QueueView {
   return getQueue(serviceId).find((e) => e.id === entryId)!
 }
 
-export function joinQueue(user: User, serviceId: string, body: unknown): QueueView {
+/**
+ * Priority rules for someone joining a line:
+ * - staff removed them from this service today (for example they missed their call): high
+ * - everyone else: medium
+ */
+export function priorityFor(userId: string, service: Service): Priority {
+  const removedToday = getDb()
+    .prepare("SELECT 1 FROM History WHERE userId = ? AND serviceName = ? AND occurredOn = ? AND outcome = 'removed'")
+    .get(userId, service.name, localTimestamp().slice(0, 10))
+  return removedToday ? 'high' : 'medium'
+}
+
+export function joinQueue(user: User, serviceId: string): QueueView {
   const service = getService(serviceId)
-  assertValid(body, { priority: { type: 'string', oneOf: PRIORITIES } })
-  const priority = (body as { priority?: Priority } | undefined)?.priority ?? 'medium'
 
   if (!service.open) throw new HttpError(409, `${service.name} is not accepting people right now.`)
   if (findActiveEntry(user.id, serviceId)) throw new HttpError(409, `You are already in line for ${service.name}.`)
+  const priority = priorityFor(user.id, service)
 
   const entry: QueueEntry = {
     id: nextId('q'),

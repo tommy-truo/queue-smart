@@ -76,9 +76,10 @@ describe('service routes', () => {
 
 describe('queue routes', () => {
   it('lets a user join, check status and leave', async () => {
-    const joined = await request(app).post('/api/queues/s3/join').set('x-user-id', 'u1').send({})
+    const joined = await request(app).post('/api/queues/s3/join').set('x-user-id', 'u1').send({ priority: 'high' })
     expect(joined.status).toBe(201)
     expect(joined.body.position).toBe(3)
+    expect(joined.body.priority).toBe('medium')
 
     const mine = await request(app).get('/api/queues/mine').set('x-user-id', 'u1')
     expect(mine.body.map((e: { serviceId: string }) => e.serviceId).sort()).toEqual(['s1', 's3'])

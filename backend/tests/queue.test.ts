@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, resetDatabase } from '../src/db.ts'
 import { findUserById } from '../src/modules/auth.ts'
-import { listHistory } from '../src/modules/history.ts'
+import { listHistory, recordHistory } from '../src/modules/history.ts'
 import { listNotifications } from '../src/modules/notifications.ts'
-import { getQueue, joinQueue, leaveQueue, myQueues, queueSummary, removeFromQueue, reorder, requeue, serveNext } from '../src/modules/queue.ts'
+import { getQueue, joinQueue, priorityFor, leaveQueue, myQueues, queueSummary, removeFromQueue, reorder, requeue, serveNext } from '../src/modules/queue.ts'
 import { getService } from '../src/modules/services.ts'
 import { estimateWait } from '../src/modules/waitTime.ts'
 
 const user = (id: string) => findUserById(id)!
+
+/** Joins with high priority by meeting the rule: staff removed them from this service earlier today. */
+function joinHigh(userId: string, serviceId: string) {
+  recordHistory(userId, getService(serviceId).name, 'removed')
+  return joinQueue(user(userId), serviceId)
+}
 
 beforeEach(() => {
   resetDatabase()
@@ -41,41 +47,61 @@ describe('getQueue', () => {
   })
 })
 
+describe('priorityFor', () => {
+  it('is medium by default', () => {
+    expect(priorityFor('u1', getService('s3'))).toBe('medium')
+  })
+
+  it('is high after staff removed them from the same service today', () => {
+    recordHistory('u1', 'IT Support', 'removed')
+    expect(priorityFor('u1', getService('s3'))).toBe('high')
+  })
+
+  it('stays medium after leaving on their own or being removed from another service', () => {
+    recordHistory('u1', 'IT Support', 'left')
+    recordHistory('u1', 'Academic Advising', 'removed')
+    expect(priorityFor('u1', getService('s3'))).toBe('medium')
+  })
+
+  it('ignores removals on earlier days', () => {
+    getDb()
+      .prepare("INSERT INTO History (historyId, userId, serviceName, occurredOn, outcome) VALUES ('old', 'u1', 'IT Support', '2020-01-01', 'removed')")
+      .run()
+    expect(priorityFor('u1', getService('s3'))).toBe('medium')
+  })
+})
+
 describe('joinQueue', () => {
   it('adds the user to the end of the line and notifies them', () => {
-    const entry = joinQueue(user('u1'), 's3', {})
+    const entry = joinQueue(user('u1'), 's3')
     expect(entry).toMatchObject({ userId: 'u1', status: 'waiting', position: 3, estimatedWait: 40 })
     expect(listNotifications('u1')[0].message).toMatch(/joined the queue for IT Support/)
   })
 
   it('orders higher priority ahead of earlier arrivals', () => {
-    const entry = joinQueue(user('u1'), 's3', { priority: 'high' })
+    const entry = joinHigh('u1', 's3')
     expect(entry.position).toBe(1)
     expect(getQueue('s3').map((e) => e.userName)).toEqual(['Alex Kim', 'Morgan Diaz', 'Casey Wong'])
   })
 
   it('never jumps ahead of the person being served', () => {
-    joinQueue(user('u4'), 's1', { priority: 'high' })
+    joinHigh('u4', 's1')
     expect(getQueue('s1')[0].userName).toBe('Jordan Lee')
     expect(getQueue('s1')[1].userName).toBe('Riley Chen')
   })
 
   it('moves someone pushed back by priority from almost ready to waiting', () => {
-    joinQueue(user('u1'), 's3', { priority: 'high' })
+    joinHigh('u1', 's3')
     const morgan = getQueue('s3').find((e) => e.userName === 'Morgan Diaz')!
     expect(morgan.status).toBe('waiting')
   })
 
   it('rejects joining a closed service', () => {
-    expect(() => joinQueue(user('u1'), 's4', {})).toThrow(/not accepting/)
+    expect(() => joinQueue(user('u1'), 's4')).toThrow(/not accepting/)
   })
 
   it('rejects joining the same queue twice', () => {
-    expect(() => joinQueue(user('u1'), 's1', {})).toThrow(/already in line/)
-  })
-
-  it('validates the priority', () => {
-    expect(() => joinQueue(user('u1'), 's3', { priority: 'urgent' })).toThrow('Invalid input')
+    expect(() => joinQueue(user('u1'), 's1')).toThrow(/already in line/)
   })
 })
 
@@ -153,7 +179,7 @@ describe('requeue', () => {
   })
 
   it('keeps a higher priority ahead and sends the requeued person behind their own group', () => {
-    joinQueue(user('u4'), 's1', { priority: 'high' })
+    joinHigh('u4', 's1')
     requeue('s1')
     expect(getQueue('s1').map((entry) => entry.userName)).toEqual(['Riley Chen', 'Sam Patel', 'Alex Kim', 'Jordan Lee'])
   })
@@ -167,7 +193,9 @@ describe('requeue', () => {
   })
 
   it('notifies them again when they land at the front, and serve next calls them before a lower priority', () => {
-    joinQueue(user('u1'), 's2', { priority: 'low' })
+    // No rule gives low yet, so set it directly to check ordering.
+    const low = joinQueue(user('u1'), 's2')
+    getDb().prepare("UPDATE QueueEntry SET priority = 'low' WHERE entryId = ?").run(low.id)
     serveNext('s2')
     const moved = requeue('s2')
     expect(moved).toMatchObject({ userName: 'Riley Chen', position: 1, status: 'almost-ready' })
@@ -203,7 +231,7 @@ describe('reorder', () => {
   })
 
   it('keeps a cross-priority move on the next read', () => {
-    joinQueue(user('u4'), 's1', { priority: 'high' })
+    joinHigh('u4', 's1')
     reorder('s1', 'q2', { direction: 'up' })
     expect(getQueue('s1').map((e) => e.userName)).toEqual(['Jordan Lee', 'Sam Patel', 'Riley Chen', 'Alex Kim'])
     expect(getQueue('s1').map((e) => e.userName)).toEqual(['Jordan Lee', 'Sam Patel', 'Riley Chen', 'Alex Kim'])
@@ -228,9 +256,9 @@ describe('reorder', () => {
   })
 
   it('slots a new join by priority without undoing manual order', () => {
-    joinQueue(user('u4'), 's1', { priority: 'high' })
+    joinHigh('u4', 's1')
     reorder('s1', 'q2', { direction: 'up' })
-    joinQueue(user('u5'), 's1', { priority: 'high' })
+    joinHigh('u5', 's1')
     expect(getQueue('s1').map((e) => e.userName)).toEqual([
       'Jordan Lee',
       'Morgan Diaz',
@@ -297,7 +325,7 @@ describe('database storage', () => {
       .map((row) => ({ ...row }))
 
   it('stores positions that stay in line order as people join and leave', () => {
-    joinQueue(user('u4'), 's1', { priority: 'high' })
+    joinHigh('u4', 's1')
     leaveQueue(user('u3'), 's1')
     const active = rows().filter((row) => row.status === 'waiting')
     expect(active.map((row) => row.position)).toEqual([1, 2, 3])
@@ -317,7 +345,7 @@ describe('database storage', () => {
 
   it('lets someone rejoin after leaving', () => {
     leaveQueue(user('u1'), 's1')
-    expect(joinQueue(user('u1'), 's1', {}).position).toBe(2)
+    expect(joinQueue(user('u1'), 's1').position).toBe(2)
   })
 })
 

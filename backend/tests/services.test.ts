@@ -56,10 +56,10 @@ describe('services', () => {
   it('gives a new service its own queue, and closing it blocks joining', () => {
     const created = createService(valid)
     expect(getQueue(created.id)).toEqual([])
-    expect(joinQueue(findUserById('u1')!, created.id, {}).position).toBe(1)
+    expect(joinQueue(findUserById('u1')!, created.id).position).toBe(1)
 
     updateService(created.id, { open: false })
-    expect(() => joinQueue(findUserById('u2')!, created.id, {})).toThrow(/not accepting/)
+    expect(() => joinQueue(findUserById('u2')!, created.id)).toThrow(/not accepting/)
   })
 
   it('rejects a duplicate name on create and update', () => {
