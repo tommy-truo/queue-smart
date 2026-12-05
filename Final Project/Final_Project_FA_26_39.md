@@ -26,13 +26,19 @@ All 249 backend tests in 15 files pass. Output of `npm run coverage` from `backe
 
 ## 3. Smart Features
 
-QueueSmart has three rules-based smart features. None of them needs machine learning; each one uses data the system already stores.
+QueueSmart has four rules-based smart features. None of them needs machine learning; each one uses data the system already stores.
 
 ### Suggested best time to join (Tommy Truong)
 
 - **What makes it smart:** After a customer picks a service on Join Queue, **Find best time to join** looks at past visits for that service and shows the three hours of the day with the shortest average wait (from joining until being called). An optional **Called by** time hides hours that would usually be too late.
 - **User experience:** Customers can come back at a quieter time instead of waiting in a long line.
 - **Integration:** It reads served `QueueEntry` rows from the database through `GET /api/suggestions`. It is customer-only and does not change the live wait estimate.
+
+### Alternative service recommendation (Megan A Cowan)
+
+- **What makes it smart:** When the service a customer wants has a long wait, QueueSmart compares it with the other open services and recommends one with a shorter estimated wait.
+- **User experience:** Customers who could be helped elsewhere see a quicker option before they commit to a long line, which also spreads people more evenly across services.
+- **Integration:** It uses the wait estimates QueueSmart already calculates for each open service from the live queues and each service's expected duration, so the recommendation always matches the waits shown on the queue screens.
 
 ### Rules-based priority (Charles McCallum)
 
@@ -79,7 +85,7 @@ Hour (0-23),Visits called,Average wait (min)
 
 | Group Member Name | What is your contribution? | Discussion Notes |
 | --- | --- | --- |
-| Megan A Cowan | Working on a recommendation of an alternative service with a shorter wait. Added extra input validation for email, name, password and phone to registration and login (commit `ed36ca2`). | The alternative-service recommendation was still in progress at submission time. |
+| Megan A Cowan | Added the alternative service recommendation, which suggests another open service with a shorter estimated wait. Added extra input validation for email, name, password and phone to registration and login, and added routes for the user and employee settings pages. | Reused the existing wait estimates and service list. |
 | Charles McCallum | Added rules-based priority: the server assigns priority when a customer joins, and customers removed from the same service earlier that day rejoin as high priority. Showed the signed-in user's name in the header. Updated the final coverage report and submission document. | Reused the existing priority ordering and History table. Verified with backend tests. |
 | Pete Sankar | Added smart queue reminders. Replaced user ID headers with server sessions, added database migrations and transactions with rollback, fixed report validation and CSV safety, added staff priority controls, queue refresh and stale-action protection, frontend tests, and an HTTP check script. | Verified with backend and frontend tests and a 200-check HTTP crawl, including persistence across an API restart. |
 | Tommy Truong | Added the suggested best time to join on the Join Queue page, with the suggestion API and tests. | Reused the existing queue visit times and the same wait measurement as the admin wait-by-hour report. |
