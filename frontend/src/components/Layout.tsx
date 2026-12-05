@@ -25,7 +25,7 @@ const navByRole: Record<Role, NavItem[]> = {
 }
 
 export default function Layout() {
-  const { role, logout } = useAuth()
+  const { role, user, logout } = useAuth()
   const navigate = useNavigate()
 
   function handleLogout() {
@@ -44,10 +44,15 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        {role ? (
-          <button type="button" onClick={handleLogout}>
-            Log out
-          </button>
+        {user ? (
+          <div className="app-header__account">
+            <span className="app-header__user" title={`${user.email} (${user.role})`}>
+              {user.fullName}
+            </span>
+            <button type="button" onClick={handleLogout}>
+              Log out
+            </button>
+          </div>
         ) : null}
       </header>
       <main>
