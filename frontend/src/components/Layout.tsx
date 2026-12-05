@@ -16,20 +16,27 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/join', label: 'Join queue' },
     { to: '/status', label: 'Queue status' },
     { to: '/history', label: 'History' },
+    { to: '/settings', label: 'Settings' },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard' },
     { to: '/admin/services', label: 'Services' },
     { to: '/admin/queue', label: 'Queues' },
     { to: '/admin/reports', label: 'Reports' },
+    { to: '/admin/settings', label: 'Settings' },
   ],
-  employee: [{ to: '/employee', label: 'Queue' }],
+  employee: [
+    { to: '/employee', label: 'Queue' },
+    { to: '/employee/settings', label: 'Settings' },
+  ],
+  
 }
 
 export default function Layout() {
-  const { role, user, logout } = useAuth()
+  const { role, logout } = useAuth()
   const navigate = useNavigate()
 
+  
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   async function handleLogout() {
@@ -72,3 +79,4 @@ export default function Layout() {
     </>
   )
 }
+
