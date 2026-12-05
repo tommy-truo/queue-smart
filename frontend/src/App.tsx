@@ -10,14 +10,11 @@ import UserDashboard from './pages/user/UserDashboard.tsx'
 import JoinQueue from './pages/user/JoinQueue.tsx'
 import QueueStatus from './pages/user/QueueStatus.tsx'
 import History from './pages/user/History.tsx'
-import UserSettings from './pages/user/UserSettings.tsx'
 import AdminDashboard from './pages/admin/AdminDashboard.tsx'
 import ServiceManagement from './pages/admin/ServiceManagement.tsx'
 import QueueManagement from './pages/admin/QueueManagement.tsx'
 import Reports from './pages/admin/Reports.tsx'
-import AdminSettings from './pages/admin/AdminSettings.tsx'
 import EmployeeQueue from './pages/employee/EmployeeQueue.tsx'
-import EmployeeSettings from './pages/employee/EmployeeSettings.tsx'
 
 function Home() {
   const { role } = useAuth()
@@ -40,7 +37,6 @@ export default function App() {
           <Route path="/join" element={<JoinQueue />} />
           <Route path="/status" element={<QueueStatus />} />
           <Route path="/history" element={<History />} />
-          <Route path="/settings" element={<UserSettings />} />
         </Route>
 
         <Route element={<RequireRole role="admin" />}>
@@ -48,12 +44,10 @@ export default function App() {
           <Route path="/admin/services" element={<ServiceManagement />} />
           <Route path="/admin/queue" element={<QueueManagement />} />
           <Route path="/admin/reports" element={<Reports />} />
-          <Route path="/admin/settings" element={<AdminSettings />} />
         </Route>
 
         <Route element={<RequireRole role="employee" />}>
           <Route path="/employee" element={<EmployeeQueue />} />
-          <Route path="/employee/settings" element={<EmployeeSettings />} />
         </Route>
         <Route path="*" element={<div className="page"><h1>Page not found</h1><p>This address does not exist. <Link to="/">Return to your dashboard</Link>.</p></div>} />
       </Route>
