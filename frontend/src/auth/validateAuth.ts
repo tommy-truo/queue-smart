@@ -59,7 +59,7 @@ function validatePasswordPolicy(password: string): string | undefined {
   return undefined
 }
 
-function validateNameField(value: string, label: string): string | undefined {
+export function validateNameField(value: string, label: string): string | undefined {
   const trimmed = value.trim()
   if (trimmed.length < LIMITS.name.min) {
     return `${label} is required.`
@@ -74,12 +74,17 @@ function validateNameField(value: string, label: string): string | undefined {
 }
 
 // Phone is optional, so a blank value is fine.
-function validatePhoneField(value: string, label: string): string | undefined {
-  const trimmed = value.trim()
-  if (trimmed && !PHONE_PATTERN.test(trimmed)) {
-    return `${label} must be a valid phone number.`
+export function validatePhoneField(value: string | undefined, label: string): string | undefined {
+  if (value===undefined) {
+    return undefined
   }
-  return undefined
+  else {
+    const trimmed = value.trim()
+    if (trimmed && !PHONE_PATTERN.test(trimmed)) {
+      return `${label} must be a valid phone number.`
+    }
+    return undefined
+  }
 }
 
 export function validateLogin(fields: LoginFields): FieldErrors {
