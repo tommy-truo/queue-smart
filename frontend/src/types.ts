@@ -1,3 +1,5 @@
+export type Role = 'user' | 'admin' | 'employee'
+
 export type Priority = 'low' | 'medium' | 'high'
 
 export type QueueStatus = 'waiting' | 'almost-ready' | 'serving' | 'served'
@@ -5,6 +7,14 @@ export type QueueStatus = 'waiting' | 'almost-ready' | 'serving' | 'served'
 export type Outcome = 'served' | 'left' | 'removed'
 
 export type NotificationType = 'queue-update' | 'status-change'
+
+export type User = {
+  id: string
+  email: string
+  fullName: string
+  role: Role
+  phone?: string
+}
 
 export type Service = {
   id: string
