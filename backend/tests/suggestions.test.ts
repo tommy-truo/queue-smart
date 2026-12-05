@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { getDb, resetDatabase } from '../src/db.ts'
 import { suggestJoinTimes } from '../src/modules/suggestions.ts'
+import { cookieFor } from './sessionHelper.ts'
 
 const app = createApp()
 
@@ -97,19 +98,20 @@ describe('join time suggestions', () => {
 describe('suggestion route', () => {
   it('requires a signed-in customer', async () => {
     expect((await request(app).get('/api/suggestions?serviceId=s2')).status).toBe(401)
-    expect((await request(app).get('/api/suggestions?serviceId=s2').set('x-user-id', 'a1')).status).toBe(403)
-    expect((await request(app).get('/api/suggestions?serviceId=s2').set('x-user-id', 'e1')).status).toBe(403)
-    const ok = await request(app).get('/api/suggestions?serviceId=s2').set('x-user-id', 'u1')
+    expect((await request(app).get('/api/suggestions?serviceId=s2').set('Cookie', await cookieFor(app, 'a1'))).status).toBe(403)
+    expect((await request(app).get('/api/suggestions?serviceId=s2').set('Cookie', await cookieFor(app, 'e1'))).status).toBe(403)
+    const ok = await request(app).get('/api/suggestions?serviceId=s2').set('Cookie', await cookieFor(app, 'u1'))
     expect(ok.status).toBe(200)
     expect(ok.body.hours).toEqual([])
   })
 
   it('returns 400 and 404 for bad queries', async () => {
-    const missing = await request(app).get('/api/suggestions').set('x-user-id', 'u1')
+    const cookie = await cookieFor(app, 'u1')
+    const missing = await request(app).get('/api/suggestions').set('Cookie', cookie)
     expect(missing.status).toBe(400)
-    const badTime = await request(app).get('/api/suggestions?serviceId=s2&by=25:00').set('x-user-id', 'u1')
+    const badTime = await request(app).get('/api/suggestions?serviceId=s2&by=25:00').set('Cookie', cookie)
     expect(badTime.status).toBe(400)
-    const missingService = await request(app).get('/api/suggestions?serviceId=nope').set('x-user-id', 'u1')
+    const missingService = await request(app).get('/api/suggestions?serviceId=nope').set('Cookie', cookie)
     expect(missingService.status).toBe(404)
   })
 })

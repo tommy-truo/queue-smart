@@ -1,21 +1,23 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDb, resetDatabase } from '../src/db.ts'
 import { findUserById } from '../src/modules/auth.ts'
 import { listHistory, recordHistory } from '../src/modules/history.ts'
 import { listNotifications } from '../src/modules/notifications.ts'
-import { getQueue, joinQueue, priorityFor, leaveQueue, myQueues, queueSummary, removeFromQueue, reorder, requeue, serveNext } from '../src/modules/queue.ts'
-import { getService } from '../src/modules/services.ts'
+import { assignPriority, getQueue, joinQueue, leaveQueue, myQueues, priorityFor, queueSummary, removeFromQueue, reorder, requeue, serveNext } from '../src/modules/queue.ts'
+import { getService, updateService } from '../src/modules/services.ts'
 import { estimateWait } from '../src/modules/waitTime.ts'
 
 const user = (id: string) => findUserById(id)!
 
 /** Joins with high priority by meeting the rule: staff removed them from this service earlier today. */
 function joinHigh(userId: string, serviceId: string) {
-  recordHistory(userId, getService(serviceId).name, 'removed')
+  recordHistory(userId, getService(serviceId).name, 'removed', serviceId)
   return joinQueue(user(userId), serviceId)
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-09-29T09:25:00'))
   resetDatabase()
   vi.spyOn(console, 'log').mockImplementation(() => {})
 })
@@ -53,19 +55,25 @@ describe('priorityFor', () => {
   })
 
   it('is high after staff removed them from the same service today', () => {
-    recordHistory('u1', 'IT Support', 'removed')
+    recordHistory('u1', 'IT Support', 'removed', 's3')
     expect(priorityFor('u1', getService('s3'))).toBe('high')
   })
 
   it('stays medium after leaving on their own or being removed from another service', () => {
-    recordHistory('u1', 'IT Support', 'left')
-    recordHistory('u1', 'Academic Advising', 'removed')
+    recordHistory('u1', 'IT Support', 'left', 's3')
+    recordHistory('u1', 'Academic Advising', 'removed', 's1')
     expect(priorityFor('u1', getService('s3'))).toBe('medium')
+  })
+
+  it('uses service identity when a service is renamed', () => {
+    recordHistory('u1', 'IT Support', 'removed', 's3')
+    updateService('s3', { name: 'Technology Support' })
+    expect(priorityFor('u1', getService('s3'))).toBe('high')
   })
 
   it('ignores removals on earlier days', () => {
     getDb()
-      .prepare("INSERT INTO History (historyId, userId, serviceName, occurredOn, outcome) VALUES ('old', 'u1', 'IT Support', '2020-01-01', 'removed')")
+      .prepare("INSERT INTO History (historyId, userId, serviceName, occurredOn, outcome, serviceId) VALUES ('old', 'u1', 'IT Support', '2020-01-01', 'removed', 's3')")
       .run()
     expect(priorityFor('u1', getService('s3'))).toBe('medium')
   })
@@ -133,7 +141,7 @@ describe('removeFromQueue', () => {
     expect(queue.map((e) => e.userName)).toEqual(['Jordan Lee', 'Alex Kim'])
     expect(queue[0].status).toBe('serving')
     expect(queue[1]).toMatchObject({ status: 'almost-ready', position: 1 })
-    expect(listNotifications('u1')[0].message).toMatch(/almost up for Academic Advising/)
+    expect(listNotifications('u1').some(note => note.message.startsWith('Get ready'))).toBe(false)
     expect(listNotifications('u3')[0].message).toMatch(/removed from the queue/)
   })
 
@@ -193,9 +201,8 @@ describe('requeue', () => {
   })
 
   it('notifies them again when they land at the front, and serve next calls them before a lower priority', () => {
-    // No rule gives low yet, so set it directly to check ordering.
     const low = joinQueue(user('u1'), 's2')
-    getDb().prepare("UPDATE QueueEntry SET priority = 'low' WHERE entryId = ?").run(low.id)
+    assignPriority('s2', low.id, { priority: 'low' })
     serveNext('s2')
     const moved = requeue('s2')
     expect(moved).toMatchObject({ userName: 'Riley Chen', position: 1, status: 'almost-ready' })
@@ -203,7 +210,7 @@ describe('requeue', () => {
     const messages = listNotifications('u4').map((note) => note.message)
     expect(messages).toEqual(expect.arrayContaining([
       'You were placed back in line for Financial Aid Help Desk. Please bring your student ID.',
-      'You are almost up for Financial Aid Help Desk. Please bring your student ID.',
+      'Get ready for Financial Aid Help Desk. You are next. Waiting for staff to call you. Please bring your student ID.',
     ]))
     expect(listHistory('u4')).toEqual([])
 
@@ -251,7 +258,7 @@ describe('reorder', () => {
       ['Alex Kim', 1, 'almost-ready'],
       ['Sam Patel', 2, 'waiting'],
     ])
-    expect(listNotifications('u1').some((n) => n.message.match(/almost up for Academic Advising/))).toBe(true)
+    expect(listNotifications('u1').some((n) => n.message.startsWith('Get ready'))).toBe(false)
     expect(listNotifications('u3').some((n) => n.message.match(/reorder|moved/i))).toBe(false)
   })
 
@@ -291,11 +298,11 @@ describe('serveNext', () => {
     expect(listNotifications('u3')[0].message).toMatch(/your turn/)
   })
 
-  it('notifies the person who becomes next in line', () => {
+  it('marks the next person almost ready but waits for their reminder threshold', () => {
     serveNext('s1')
     const alex = getQueue('s1').find((e) => e.userId === 'u1')!
     expect(alex).toMatchObject({ position: 1, status: 'almost-ready' })
-    expect(listNotifications('u1')[0].message).toMatch(/almost up for Academic Advising/)
+    expect(listNotifications('u1').some(note => note.message.startsWith('Get ready'))).toBe(false)
   })
 
   it('calls the first person when no one is being served', () => {
@@ -359,3 +366,5 @@ describe('myQueues', () => {
     expect(myQueues('u1')).toEqual([])
   })
 })
+
+afterEach(() => vi.useRealTimers())

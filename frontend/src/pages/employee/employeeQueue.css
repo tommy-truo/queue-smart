@@ -13,6 +13,19 @@
   text-align: center;
 }
 
+.employee-queue__toolbar,
+.employee-queue__toolbar label,
+.employee-queue__priority {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.employee-queue__toolbar { margin-bottom: 1rem; }
+.employee-queue__toolbar select { min-width: 0; max-width: 100%; }
+
 .employee-queue__now-serving {
   border: 1px solid #bee3f8;
   border-left: 5px solid var(--accent);

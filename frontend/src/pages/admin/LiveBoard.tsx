@@ -39,14 +39,20 @@ export default function LiveBoard() {
 
   useEffect(() => {
     let active = true
-    const load = () =>
-      api<OpenQueue[]>('/queues')
-        .then(data => { if (active) { setQueues(data); setError('') } })
-        .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Could not load the live queues.') })
-    load()
+    let request: AbortController | undefined
+    const load = () => {
+      request?.abort()
+      const controller = new AbortController()
+      request = controller
+      return api<OpenQueue[]>('/queues', { signal: controller.signal })
+        .then(data => { if (active && !controller.signal.aborted) { setQueues(data); setError('') } })
+        .catch(e => { if (active && !controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load the live queues.') })
+    }
+    void load()
     const refresh = setInterval(load, REFRESH_MS)
     const tick = setInterval(() => setNow(Date.now()), 1000)
-    return () => { active = false; clearInterval(refresh); clearInterval(tick) }
+    window.addEventListener('focus', load)
+    return () => { active = false; request?.abort(); clearInterval(refresh); clearInterval(tick); window.removeEventListener('focus', load) }
   }, [])
 
   const seconds = (since: string) => (now - new Date(since).getTime()) / 1000
@@ -54,7 +60,10 @@ export default function LiveBoard() {
   /** Scrolls the carousel by one column. */
   function scroll(direction: 1 | -1) {
     const column = track.current?.querySelector('.live-queue')
-    if (column) track.current?.scrollBy({ left: direction * (column.clientWidth + 12), behavior: 'smooth' })
+    if (column) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      track.current?.scrollBy({ left: direction * (column.clientWidth + 12), behavior: reduceMotion ? 'auto' : 'smooth' })
+    }
   }
 
   return (
@@ -79,7 +88,7 @@ export default function LiveBoard() {
       {queues?.length === 0 ? <p>No queues are open right now.</p> : null}
 
       {queues && queues.length > 0 ? (
-        <div className="live-board__track" ref={track}>
+        <div className="live-board__track" ref={track} tabIndex={0} role="region" aria-label="Open queue columns">
           {queues.map(queue => (
             <div key={queue.id} className="live-queue">
               <div className="live-queue__head">

@@ -24,11 +24,18 @@ export type QueueEntry = {
   userId: string
   userName: string
   status: QueueStatus
+  priority: Priority
   joinedAt: string
   /** Set when staff call the person up to be served. */
   calledAt?: string
   /** Unset while still in line; set when served, left or removed. */
   outcome?: Outcome
+  reminderMinutes?: number
+  reminderSentAt?: string
+  reminderNotificationId?: string
+  reminderDismissed?: boolean
+  reminderWaitMinutes?: number
+  reminderLeadMinutes?: number
 }
 
 export type AppNotification = {

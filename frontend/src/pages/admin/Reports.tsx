@@ -103,35 +103,39 @@ export default function Reports() {
         <p role="status" className="loading">Loading report…</p>
       ) : rows.length === 0 ? (
         <p>No data for these filters.</p>
-      ) : type === 'participation' ? (
-        <table>
-          <thead>
-            <tr><th>User</th><th>Email</th><th>Service</th><th>Date</th><th>Outcome</th></tr>
-          </thead>
-          <tbody>
-            {(rows as ParticipationRow[]).map((r, i) => (
-              <tr key={i}><td>{r.userName}</td><td>{r.email}</td><td>{r.serviceName}</td><td>{formatDate(r.date)}</td><td>{capitalize(r.outcome)}</td></tr>
-            ))}
-          </tbody>
-        </table>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Service</th><th>Expected (min)</th><th>Priority</th><th>Queue status</th><th>Waiting now</th>
-              <th>Served</th><th>Left</th><th>Removed</th><th>Average wait (min)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rows as ServiceActivityRow[]).map(r => (
-              <tr key={r.serviceName}>
-                <td>{r.serviceName}</td><td>{r.expectedDuration}</td><td>{capitalize(r.priority)}</td><td>{capitalize(r.queueStatus)}</td>
-                <td>{r.waitingNow}</td><td>{r.served}</td><td>{r.left}</td><td>{r.removed}</td>
-                <td>{r.averageWait ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="report-table-scroll" role="region" aria-label={titles[type]} tabIndex={0}>
+          {type === 'participation' ? (
+            <table>
+              <thead>
+                <tr><th>User</th><th>Email</th><th>Service</th><th>Date</th><th>Outcome</th></tr>
+              </thead>
+              <tbody>
+                {(rows as ParticipationRow[]).map((r, i) => (
+                  <tr key={i}><td>{r.userName}</td><td>{r.email}</td><td>{r.serviceName}</td><td>{formatDate(r.date)}</td><td>{capitalize(r.outcome)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Service</th><th>Expected (min)</th><th>Priority</th><th>Queue status</th><th>Waiting now</th>
+                  <th>Served</th><th>Left</th><th>Removed</th><th>Average wait (min)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(rows as ServiceActivityRow[]).map(r => (
+                  <tr key={r.serviceName}>
+                    <td>{r.serviceName}</td><td>{r.expectedDuration}</td><td>{capitalize(r.priority)}</td><td>{capitalize(r.queueStatus)}</td>
+                    <td>{r.waitingNow}</td><td>{r.served}</td><td>{r.left}</td><td>{r.removed}</td>
+                    <td>{r.averageWait ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
     </div>
   )

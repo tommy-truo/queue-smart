@@ -64,17 +64,17 @@ function HistoryList() {
   return (
     <div className="page">
       <h1>History</h1>
-      <table>
+      <table className="queue-history">
         <thead>
           <tr>
-          <th className="sortable" aria-sort={sortConfig.key === 'serviceName' ? sortConfig.direction : 'none'} onClick={() => handleSort('serviceName')}>
-            Service {sortConfig.key === 'serviceName' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}
+          <th className="sortable" aria-sort={sortConfig.key === 'serviceName' ? sortConfig.direction : 'none'}>
+            <button type="button" onClick={() => handleSort('serviceName')}>Service {sortConfig.key === 'serviceName' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}</button>
           </th>
-          <th className="sortable" aria-sort={sortConfig.key === 'date' ? sortConfig.direction : 'none'} onClick={() => handleSort('date')}>
-            Date {sortConfig.key === 'date' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}
+          <th className="sortable" aria-sort={sortConfig.key === 'date' ? sortConfig.direction : 'none'}>
+            <button type="button" onClick={() => handleSort('date')}>Date {sortConfig.key === 'date' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}</button>
           </th>
-          <th className="sortable" aria-sort={sortConfig.key === 'outcome' ? sortConfig.direction : 'none'} onClick={() => handleSort('outcome')}>
-            Outcome {sortConfig.key === 'outcome' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}
+          <th className="sortable" aria-sort={sortConfig.key === 'outcome' ? sortConfig.direction : 'none'}>
+            <button type="button" onClick={() => handleSort('outcome')}>Outcome {sortConfig.key === 'outcome' ? (sortConfig.direction === 'ascending' ? '↑' : '↓'):'↕'}</button>
           </th>
           </tr>
         </thead>

@@ -40,6 +40,9 @@ export default function Login() {
           <label htmlFor="login-email">Email</label>
           <input
             id="login-email"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
+            required
             name="email"
             type="email"
             autoComplete="email"
@@ -47,12 +50,15 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          {fieldErrors.email ? <div role="alert">{fieldErrors.email}</div> : null}
+          {fieldErrors.email ? <div id="login-email-error" role="alert">{fieldErrors.email}</div> : null}
         </div>
         <div className="auth-field">
           <label htmlFor="login-password">Password</label>
           <input
             id="login-password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+            required
             name="password"
             type="password"
             autoComplete="current-password"
@@ -60,7 +66,7 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {fieldErrors.password ? <div role="alert">{fieldErrors.password}</div> : null}
+          {fieldErrors.password ? <div id="login-password-error" role="alert">{fieldErrors.password}</div> : null}
         </div>
         {formError ? <div role="alert">{formError}</div> : null}
         <button type="submit" disabled={submitting}>
