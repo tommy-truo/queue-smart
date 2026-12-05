@@ -1,0 +1,18 @@
+Service,Expected duration (min),Priority,Queue status,Waiting now,Served,Left,Removed,Average wait (min)
+Academic Advising,15,high,open,5,90,21,5,16
+Financial Aid Help Desk,10,medium,open,5,126,11,10,11
+IT Support,20,low,open,5,120,12,6,23
+Student ID Office,5,low,closed,0,105,11,7,5
+Registrar's Office,10,medium,open,4,125,9,8,12
+Career Center,20,low,open,4,107,15,9,22
+
+Average wait by time of day
+Hour (0-23),Visits called,Average wait (min)
+9,83,9
+10,90,17
+11,83,22
+12,89,15
+13,81,21
+14,73,17
+15,95,11
+16,74,7
