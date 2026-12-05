@@ -33,7 +33,7 @@ const navByRole: Record<Role, NavItem[]> = {
 }
 
 export default function Layout() {
-  const { role, logout } = useAuth()
+  const { role, user, logout } = useAuth()
   const navigate = useNavigate()
 
   
