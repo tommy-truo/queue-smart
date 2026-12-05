@@ -14,7 +14,22 @@ Repository: https://github.com/tommy-truo/queue-smart
 | --- | --- | --- |
 | [93743bf](https://github.com/tommy-truo/queue-smart/commit/93743bf365cc06bbede5bce035e353f6dae4368e) | Added suggested best times on the Join Queue page, including the suggestion API and tests. | `feat/smart-join-times` Merged to `main` in pull request #22. |
 
+## Charles McCallum (GitHub username `Muuurbles`)
+
+| Group Member Name | What is your contribution? | Discussion Notes |
+| --- | --- | --- |
+| Charles McCallum | Added rules-based priority to the queue. The server now picks a person's priority when they join instead of taking it from the request. A customer whom staff removed from the same service earlier that day (for example after missing their call) rejoins as high priority, so they go ahead of everyone except the person being served. Everyone else joins as medium. Added the signed-in person's name to the header next to Log out. | Reused the existing priority ordering, the History table's `removed` outcome, and the join route. A priority sent by the customer is ignored, so customers cannot raise their own place. Verified the rule, same-day and same-service limits, and ordering with backend tests. |
+
+### Commit evidence
+
+| Commit | Work | Branch |
+| --- | --- | --- |
+| [9aca81f](https://github.com/tommy-truo/queue-smart/commit/9aca81f8fe28e49c910695c711d8aa36b04d8dab) | Set queue priority with rules on the server and added tests. | `main` |
+| [43d631f](https://github.com/tommy-truo/queue-smart/commit/43d631f3bbb64f540cfaabb6b8f18455ea82931b) | Showed the signed-in user's name in the header. | `main` |
+
 ## Scope and handoff
+
+- Charles's priority rule lives in `priorityFor` in `backend/src/modules/queue.ts`. No rule assigns low priority yet.
 
 - The control is on Join Queue for a signed-in customer. It is not a separate page.
 - The hours come from served `QueueEntry` rows (`joinedAt` to `calledAt`) for the selected service. The History table is not used.
