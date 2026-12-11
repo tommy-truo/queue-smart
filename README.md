@@ -55,6 +55,7 @@ Serve the frontend and API under the same origin (the Vite development proxy doe
 | Method | Path | Who |
 | ------ | ---- | --- |
 | POST | `/api/auth/register`, `/api/auth/login` | anyone |
+| PUT | `/api/auth/update` | signed in |
 | GET | `/api/auth/session` | signed in |
 | POST | `/api/auth/logout` | anyone; revokes the current session |
 | GET | `/api/services` | signed in |
