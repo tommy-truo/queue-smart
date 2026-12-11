@@ -44,6 +44,15 @@ export const loginSchema: Schema = {
   password: { type: 'string', required: true, trim: false, max: 64 },
 }
 
+export const updateUserSchema: Schema = {
+  id: {type: 'string', required: true},
+  fullName: { type: 'string', required: false, max: 50, check: checkName },
+  email: { type: 'string', required: false, max: 254, check: checkEmail },
+  currentPassword:  { type: 'string', required: false, trim: false, max: 64 },
+  newPassword: { type: 'string', required: false, trim: false, min: 8, max: 64, check: checkPassword },
+  phone: { type: 'string', required: false, min: 10, max: 17, check: checkPhone},
+}
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
 }
@@ -99,6 +108,58 @@ export function login(body: unknown): User {
     throw new HttpError(401, 'Invalid email or password.')
   }
   return toUser(row)
+}
+
+export function updateUser(body: unknown): User {
+  return transaction(() => {
+    assertValid(body, updateUserSchema)
+    const { id, fullName, email, currentPassword, newPassword, phone } = body as {
+      id: string,
+      fullName?: string,
+      email?: string,
+      currentPassword?: string,
+      newPassword?: string,
+      phone?: string
+    };
+    const row = getDb().prepare(`${USER_QUERY} WHERE c.userId = ?`).get(id) as UserRow | undefined
+    if (!row){
+      throw new HttpError(400, 'Account Not Found.')
+    }
+
+    if (fullName) row.fullName = fullName.trim()
+    if (email){ 
+      const normalized = normalizeEmail(email)
+      row.email = normalized
+    }
+    if (phone) row.phone = phone.trim() || null
+    if (currentPassword && newPassword) {
+      if (!verifyPassword(currentPassword, row.passwordHash)) {
+        throw new HttpError(401, 'Invalid password.')
+      }
+
+      row.passwordHash = hashPassword(newPassword)
+    }
+    
+    const db = getDb()
+    if (db.prepare('SELECT 1 FROM UserCredentials WHERE email = ? AND userId != ?').get(row.email, row.userId)) {
+      throw new HttpError(409, 'An account with this email already exists.', { email: 'Email is already registered.' })
+    }
+
+    db.prepare('Update UserCredentials SET email = ?, passwordHash = ? WHERE userId = ?').run(
+      row.email,
+      row.passwordHash,
+      row.userId,
+    )
+
+    db.prepare('Update UserProfile SET fullName = ?, email = ?, phone = ? WHERE userId = ?').run(
+      row.fullName, 
+      row.email,
+      row.phone,
+      row.userId
+    )
+
+    return toUser(row)
+  })
 }
 
 export function register(body: unknown): User {
