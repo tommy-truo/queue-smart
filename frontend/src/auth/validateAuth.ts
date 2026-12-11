@@ -1,3 +1,4 @@
+import type { Role } from '../types.ts'
 export const LIMITS = {
   email: { max: 254 },
   password: { min: 8, max: 64 },
@@ -22,6 +23,17 @@ export type RegisterFields = {
   password: string
   confirmPassword: string
   phone: string
+}
+
+export type SettingsFields ={
+  fullName: string
+    email: string
+    phone?: string
+    role: Role;
+    // Optional password fields included when "Update Password" is toggled
+    currentPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
 }
 
 function isBlank(value: string): boolean {
@@ -75,7 +87,7 @@ export function validateNameField(value: string, label: string): string | undefi
 
 // Phone is optional, so a blank value is fine.
 export function validatePhoneField(value: string | undefined, label: string): string | undefined {
-  if (value===undefined) {
+  if (!value) {
     return undefined
   }
   else {
@@ -134,6 +146,56 @@ export function validateRegister(fields: RegisterFields): FieldErrors {
 
   const phoneError = validatePhoneField(fields.phone,'Phone number')
   if (phoneError) errors.phone = phoneError
+
+  return errors
+}
+
+export function validateSettingsGeneral(fields: SettingsFields): FieldErrors {
+  const errors: FieldErrors = {}
+
+  if (fields.fullName){
+    const fullNameError = validateNameField(fields.fullName, 'Full name')
+    if (fullNameError) errors.fullName = fullNameError
+  }
+
+  if (fields.phone){
+    const phoneError = validatePhoneField(fields.phone,'Phone number')
+    if (phoneError) errors.phone = phoneError
+  }
+
+  return errors
+}
+
+export function validateSettingsSecurity(fields: SettingsFields, showPasswordFields: boolean): FieldErrors {
+  const errors: FieldErrors = {}
+
+  if (fields.email){
+    const formatError = validateEmailFormat(fields.email)
+    if (formatError) errors.email = formatError
+  }
+
+  if (showPasswordFields) {
+    if (!fields.currentPassword) {
+      errors.currentPassword = 'Current password is required.'
+    } else if (fields.currentPassword.length > LIMITS.password.max)  {
+      errors.currentPassword = `Password must be at most ${LIMITS.password.max} characters.`
+    }
+
+    if (!fields.newPassword) {
+      errors.newPassword = 'New Password is required.'
+    } else if(fields.currentPassword === fields.newPassword){
+      errors.newPassword = 'New password must be different from your current password.'
+    }else{
+      const passwordError = validatePasswordPolicy(fields.newPassword)
+      if (passwordError) errors.newPassword = passwordError
+    }
+
+    if (!fields.confirmPassword) {
+      errors.confirmPassword = 'Confirm password is required.'
+    } else if (fields.confirmPassword !== fields.newPassword) {
+      errors.confirmPassword = 'Passwords do not match.'
+    }
+  }
 
   return errors
 }
