@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { login, register } from '../modules/auth.ts'
+import { login, register, updateUser } from '../modules/auth.ts'
 import { currentUser, requireRole } from '../middleware.ts'
 import { endSession, startSession } from '../sessions.ts'
 import { transaction } from '../transaction.ts'
@@ -18,6 +18,11 @@ authRouter.post('/register', (req, res) => {
 authRouter.post('/login', (req, res) => {
   const account = login(req.body)
   transaction(() => startSession(account.id, req, res))
+  res.json(account)
+})
+
+authRouter.put('/update', (req, res) => {
+  const account = transaction(() => {return updateUser(req.body)})
   res.json(account)
 })
 
