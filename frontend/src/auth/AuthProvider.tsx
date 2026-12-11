@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, invalidateSessionRequests, SESSION_EVENT_KEY, SESSION_EXPIRED_EVENT } from '../api.ts'
-import { AuthContext, type LoginResult, type RegisterInput, type RegisterResult, type SessionUser } from './AuthContext.ts'
-import { validateRegister } from './validateAuth.ts'
+import { AuthContext, type LoginResult, type RegisterInput, type UpdateUserInput, type RegisterResult, type UpdateUserResult, type SessionUser } from './AuthContext.ts'
+import { validateRegister, validateSettingsGeneral, validateSettingsSecurity } from './validateAuth.ts'
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null)
@@ -66,6 +66,37 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function updateUser(input: UpdateUserInput): Promise<UpdateUserResult> {
+    
+    const values = {
+      fullName: input.fullName, 
+      email: input.email, 
+      role: input.role, 
+      phone: input.phone,
+      currentPassword: input.currentPassword,
+      newPassword: input.newPassword,
+      confirmPassword: input.confirmPassword,
+    }
+    
+    const errors = (
+      input.activeTab === 'general' 
+      ? validateSettingsGeneral(values) 
+      : validateSettingsSecurity(values, input.showPasswordFields)
+    )
+
+    if (Object.keys(errors).length) return { ok: false, reason: 'validation', errors}
+    try {
+      const { id, fullName, email, currentPassword, newPassword, phone } = input
+      const account = await api<SessionUser>('/auth/update', { method: 'PUT', body: {id, fullName, email, currentPassword, newPassword, phone}})
+      announceSession(account)
+      return { ok: true, role: account.role }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) return { ok: false, reason: 'email-taken' }
+      if (err instanceof ApiError && err.status === 400 && err.fields) return { ok: false, reason: 'validation', errors: err.fields }
+      return { ok: false, reason: 'error', message: err instanceof Error ? err.message : 'Saving Failed.' }
+    }
+  }
+
   async function logout() {
     await api<void>('/auth/logout', { method: 'POST' })
     announceSession(null)
@@ -73,7 +104,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   if (!ready) return <p role="status">Checking session…</p>
   return (
-    <AuthContext value={{ role: user?.role ?? null, user, login, register, logout }}>
+    <AuthContext value={{ role: user?.role ?? null, user, login, register, updateUser, logout }}>
       <Fragment key={user?.id ?? 'guest'}>{children}</Fragment>
     </AuthContext>
   )
